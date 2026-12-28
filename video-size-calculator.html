@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Video File Size Calculator for Upload Limits | SendSmall</title>
+  <meta name="description" content="Enter a video length and file size limit in MB. Estimate the video bitrate in kbps after allowing for audio and file overhead. No upload required.">
+  <link rel="canonical" href="https://awfasano.github.io/sendsmall/video-size-calculator.html">
+  <meta property="og:url" content="https://awfasano.github.io/sendsmall/video-size-calculator.html">
+  <meta property="og:title" content="Video file size calculator | SendSmall">
+  <meta property="og:description" content="See how much room a video has under a file size limit. Adjust duration, audio and headroom without uploading a file.">
+  <meta property="og:image" content="https://awfasano.github.io/sendsmall/assets/app-icon.png">
+  <meta name="theme-color" content="#F5FAF7">
+  <meta name="apple-itunes-app" content="app-id=6822126081">
+  <link rel="icon" href="assets/app-icon.png">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    [hidden]{display:none!important}
+    main{max-width:960px;margin:auto}
+    .intro{padding:42px 0 28px}
+    h1{font:var(--weight) clamp(36px,5.7vw,62px)/1.08 var(--display);letter-spacing:-.04em;margin:0}
+    .intro .lead{max-width:740px;margin:14px 0 0;font-size:18px}
+    .tool{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:stretch}
+    .input-panel,.output-panel{padding:clamp(22px,3vw,34px);border-radius:26px;min-width:0}
+    .input-panel{background:#fff;border:1px solid var(--line)}
+    .output-panel{background:var(--ink);color:#fff;display:flex;flex-direction:column;justify-content:center}
+    .pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+    label,.input-head{display:block;min-width:0;color:var(--ink);font-weight:650;font-size:15px}
+    .input-head{display:flex;align-items:center;justify-content:space-between}
+    button{padding:0 2px;min-height:38px;font-size:14px;background:none;border:none;text-decoration:underline;text-underline-offset:3px;color:var(--strong);cursor:pointer}
+    input,select{display:block;font:550 17px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);border:1px solid #809994;border-radius:12px;padding:11px;width:100%;min-width:0;height:50px;background:var(--canvas);margin-top:6px}
+    input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+    input[aria-invalid=true]{border-color:#9f281a;background:#fff5f0}
+    #issue{margin:12px 0 0;color:#9f281a;font-size:15px}
+    .output-panel h2{color:var(--soft);font-size:19px;letter-spacing:0;margin:0}
+    .readout{margin:10px 0;line-height:1.25;font-size:24px;font-weight:650}
+    #rate{font:var(--weight) clamp(36px,5.3vw,60px)/1.1 var(--display);letter-spacing:-.035em;overflow-wrap:anywhere}
+    .bar{margin:28px 0 16px;height:14px;border-radius:10px;display:flex;overflow:hidden}
+    .video{background:#65dfc4}.audio{background:#ffca74}.room{background:#aab9c3}
+    dl{margin:0;font-size:16px;font-variant-numeric:tabular-nums}
+    dl div{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    dt i{display:inline-block;border-radius:50%;width:10px;height:10px;margin-right:9px}
+    dd{margin:0;font-weight:600}
+    .output-panel p:last-child{font-size:15px;color:#ddede9;margin:18px 0 0}
+    .app-link{display:flex;gap:28px;align-items:center;justify-content:space-between;padding:26px 0 32px}
+    .app-link p{margin:0;font-size:16px;max-width:615px}
+    .app-link a{flex:none;max-width:100%;text-align:center}
+    .split{padding:36px 0;gap:36px;font-size:16px}
+    .split h2{font-size:26px;letter-spacing:-.025em;line-height:1.2;margin-bottom:14px}
+    @media(max-width:800px){
+      .tool,.split{grid-template-columns:1fr;gap:16px}
+      main{max-width:560px}
+      .app-link{flex-direction:column;align-items:flex-start;gap:16px}
+      .intro{padding:28px 0 20px}.intro .lead{font-size:16px}
+      .bar{margin-top:18px}
+      .pair{gap:12px;margin-top:12px}
+    }
+    @media(max-width:450px){.header{flex-wrap:wrap;gap:6px 14px}.input-panel,.output-panel{padding:18px}.pair select{padding:8px;font-size:16px}}
+    @media(max-width:375px){.settings{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="wrap">
+  <header class="header">
+    <a class="brand" href="index.html"><img src="assets/app-icon.png" width="44" height="44" alt=""><span>SendSmall</span></a>
+    <nav class="nav" aria-label="Main"><a href="index.html">Overview</a><a href="support.html">Support</a><a href="privacy.html">Privacy</a></nav>
+  </header>
+  <main id="main">
+    <div class="intro">
+      <h1>Video file size calculator</h1>
+      <p class="lead">Enter your upload limit and clip length to estimate the average video bitrate you can use. The math runs in your browser. Your video stays where it is.</p>
+    </div>
+    <noscript>Enable JavaScript for live estimates, or use the worked example below.</noscript>
+    <div class="tool" id="tool" hidden>
+      <section class="input-panel" aria-label="Video details">
+        <div class="input-head"><label for="limit">File size limit (MB)</label><button type="button" id="reset">Reset example</button></div>
+        <input id="limit" inputmode="decimal" value="25" aria-describedby="issue" required>
+        <div class="pair">
+          <label>Minutes<input id="minutes" inputmode="numeric" value="2" aria-describedby="issue" required></label>
+          <label>Seconds<input id="seconds" inputmode="numeric" value="0" aria-describedby="issue" required></label>
+        </div>
+        <div class="pair settings">
+          <label>Audio<select id="sound"><option value="0">No audio</option><option value="64">64 kbps</option><option value="96">96 kbps</option><option value="128" selected>128 kbps</option><option value="192">192 kbps</option></select></label>
+          <label>Headroom<select id="reserve"><option value="5">5%</option><option value="10">10%</option><option value="15">15%</option><option value="25">25%</option></select></label>
+        </div>
+        <p id="issue" role="alert" hidden></p>
+      </section>
+      <section class="output-panel" aria-labelledby="estimate">
+        <h2 id="estimate">Estimated video bitrate</h2>
+        <div role="status" aria-live="polite" aria-atomic="true">
+          <div id="budget">
+            <div class="readout"><span id="rate"></span> kbps</div>
+            <div class="bar" aria-hidden="true"><span class="video" id="vBar"></span><span class="audio" id="aBar"></span><span class="room" id="rBar"></span></div>
+            <dl>
+              <div><dt><i class="video"></i>Video</dt><dd id="video"></dd></div>
+              <div><dt><i class="audio"></i>Audio</dt><dd id="audio"></dd></div>
+              <div><dt><i class="room"></i>Headroom</dt><dd id="room"></dd></div>
+            </dl>
+          </div>
+          <p id="note"></p>
+        </div>
+      </section>
+    </div>
+    <div class="app-link">
+      <p><strong>Need a smaller video?</strong> In SendSmall, choose a target in MB on your iPhone, iPad or Mac. Preview the copy and check its actual size before sharing.</p>
+      <a class="button" href="https://apps.apple.com/app/apple-store/id6822126081?pt=121042041&amp;ct=sendsmallweb&amp;mt=8">View SendSmall on the App Store ↗</a>
+    </div>
+    <section class="section split">
+      <div>
+        <h2>How much video fits in 25 MB?</h2>
+        <p>For a two-minute clip, reserving 5% leaves 23.75 MB. Audio at 128 kbps takes 1.92 MB, leaving 21.83 MB for video. That works out to about 1,455 kbps. A shorter clip at the same size gives each second more detail to work with.</p>
+        <p>For any length, multiply the MB left for video by 8,000, divide by the duration in seconds and round down. Here, 1 MB is 1,000,000 bytes.</p>
+      </div>
+      <div>
+        <h2>Why leave headroom?</h2>
+        <p>The file also contains timing and other data. Encoders can overshoot their targets. Leave some room for both, then check the exported file. For email, find out whether the limit applies to one attachment or the entire message.</p>
+        <p>Try <a href="compress-video-for-email.html">compressing a video for email</a> or <a href="video-too-large-to-send.html">troubleshooting a large upload</a>.</p>
+      </div>
+    </section>
+  </main>
+  <footer class="footer"><div>SendSmall · iPhone, iPad &amp; Mac</div><div><a href="support.html">Support</a><a href="privacy.html">Privacy</a></div></footer>
+</div>
+<script>
+(() => {
+  const el = id => document.getElementById(id);
+  const fields = ['limit','minutes','seconds'];
+  function problem(ids, message) {
+    ids.forEach(id => el(id).setAttribute('aria-invalid', 'true'));
+    el('issue').hidden = false;
+    el('issue').textContent = message;
+    el('budget').hidden = true;
+    el('note').textContent = 'Adjust the values to see an estimate.';
+  }
+  function estimate() {
+    fields.forEach(id => el(id).removeAttribute('aria-invalid'));
+    const [size, minutes, seconds] = fields.map(id => el(id).value.trim());
+    const mb = Number(size.replace(',', '.'));
+    if (!/^(?:\d+|\d*[.,]\d{1,2})$/.test(size) || mb < 0.01 || mb > 100000)
+      return problem(['limit'], 'Enter 0.01 to 100000 MB with up to two decimal places. Omit thousands separators.');
+    if (!/^\d+$/.test(minutes) || Number(minutes) > 1440)
+      return problem(['minutes'], 'Enter whole minutes from 0 to 1440.');
+    if (!/^\d+$/.test(seconds) || Number(seconds) > 59)
+      return problem(['seconds'], 'Enter whole seconds from 0 to 59.');
+    const length = Number(minutes) * 60 + Number(seconds);
+    if (!length) return problem(['minutes','seconds'], 'Enter a clip length of at least one second.');
+    const audio = Number(el('sound').value);
+    const percent = Number(el('reserve').value);
+    // Express sizes in integer bytes. One hundredth of a decimal MB is 10,000 bytes.
+    const bytes = Math.round(mb * 100) * 10000;
+    const spare = (bytes / 100) * percent;
+    const sound = audio * length * 125;
+    const video = bytes - spare - sound;
+    const kbps = Math.floor(video / (125 * length));
+    el('issue').hidden = true;
+    el('issue').textContent = '';
+    el('budget').hidden = kbps < 1;
+    if (kbps < 1) {
+      el('note').textContent = 'Too little space for 1 kbps of video. Shorten the clip, increase the file size limit' + (audio ? ' or reduce the audio bitrate.' : '.');
+      return;
+    }
+    el('rate').textContent = kbps.toLocaleString('en-US');
+    for (const [id, bar, amount] of [['video','vBar',video],['audio','aBar',sound],['room','rBar',spare]]) {
+      el(id).textContent = amount > 0 && amount < 10000 ? '<0.01 MB' : (amount / 1000000).toLocaleString('en-US',{maximumFractionDigits:2}) + ' MB';
+      el(bar).style.width = (amount / bytes * 100) + '%';
+    }
+    el('note').textContent = kbps < 500
+      ? 'Details may look soft at this bitrate. Try shortening the clip or allowing more space.'
+      : 'Use this estimate as a starting point. Check fast motion and fine details in the exported copy.';
+  }
+  el('tool').addEventListener('input', estimate);
+  el('reset').addEventListener('click', () => {
+    fields.forEach(id => el(id).value = el(id).defaultValue);
+    el('sound').value = '128';
+    el('reserve').value = '5';
+    estimate();
+  });
+  estimate();
+  el('tool').hidden = false;
+})();
+</script>
+</body>
+</html>
